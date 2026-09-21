@@ -28,7 +28,6 @@
         <h2>2. Ukuran Frame Canvas</h2>
         <label>Rasio Frame
           <select id="selectAspect">
-            <option value="1:1">1 : 1 (Square)</option>
             <option value="original">Original (Foto)</option>
             <option value="1:1" selected>1 : 1 (Square)</option>
             <option value="4:5">4 : 5 (Instagram Post)</option>
@@ -36,6 +35,7 @@
             <option value="custom">Custom</option>
           </select>
         </label>
+        <button id="btnToggleOrientation" type="button" class="btn-secondary">🔄 Putar Orientasi (Landscape / Portrait)</button>
         <div class="row" id="customDims" style="display:none;">
           <label>Lebar (px) <input type="number" id="canvasW" value="1080"></label>
           <label>Tinggi (px) <input type="number" id="canvasH" value="1080"></label>

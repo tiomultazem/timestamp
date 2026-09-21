@@ -110,9 +110,34 @@ function setCanvasSize(w, h) {
 
 setCanvasSize(1080, 1080);
 
+function resetPhotoTransform() {
+  if (!img) return;
+  if (selectAspect.value === 'original') {
+    photoScale = 1;
+    photoScaleInput.value = photoScale;
+    photoX = 0;
+    photoY = 0;
+  } else {
+    const scaleW = canvasWidth / img.width;
+    const scaleH = canvasHeight / img.height;
+    photoScale = Math.max(scaleW, scaleH);
+    photoScaleInput.value = photoScale;
+    photoX = (canvasWidth - img.width * photoScale) / 2;
+    photoY = (canvasHeight - img.height * photoScale) / 2;
+  }
+  render();
+}
+
 selectAspect.addEventListener('change', () => {
   const val = selectAspect.value;
   if (val === '1:1') { customDims.style.display = 'none'; setCanvasSize(1080, 1080); }
+  if (val === 'original') {
+    customDims.style.display = 'none';
+    if (img) {
+      setCanvasSize(img.width, img.height);
+      resetPhotoTransform();
+    }
+  } else if (val === '1:1') { customDims.style.display = 'none'; setCanvasSize(1080, 1080); }
   else if (val === '4:5') { customDims.style.display = 'none'; setCanvasSize(1080, 1350); }
   else if (val === '16:9') { customDims.style.display = 'none'; setCanvasSize(1920, 1080); }
   else {
@@ -165,6 +190,10 @@ async function processImageFile(file) {
       photoX = (canvasWidth - img.width * photoScale) / 2;
       photoY = (canvasHeight - img.height * photoScale) / 2;
       render();
+      if (selectAspect.value === 'original') {
+        setCanvasSize(img.width, img.height);
+      }
+      resetPhotoTransform();
     };
     img.src = evt.target.result;
   };
@@ -228,6 +257,7 @@ btnResetPhoto.addEventListener('click', () => {
   photoY = (canvasHeight - img.height * photoScale) / 2;
   render();
 });
+btnResetPhoto.addEventListener('click', resetPhotoTransform);
 
 selectLayer.addEventListener('change', () => {
   activeLayerIndex = parseInt(selectLayer.value) || 0;
@@ -294,7 +324,7 @@ textBgAlphaInput.addEventListener('input', () => {
   render();
 });
 
-function render() {
+function render(isExport = false) {
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
   const isLightTheme = document.body.classList.contains('light-theme');
@@ -353,7 +383,7 @@ function render() {
       ctx.fillText(line, layer.x, layer.y + lineIdx * lineHeight);
     });
 
-    if (idx === activeLayerIndex) {
+    if (!isExport && idx === activeLayerIndex) {
       ctx.strokeStyle = '#4f46e5';
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
@@ -457,6 +487,7 @@ window.addEventListener('touchmove', onPointerMove, { passive: true });
 window.addEventListener('touchend', onPointerUp);
 
 btnDownload.addEventListener('click', () => {
+  render(true);
   const now = new Date();
   const pad = n => String(n).padStart(2, '0');
   const timeStampStr = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
@@ -464,6 +495,7 @@ btnDownload.addEventListener('click', () => {
   link.download = `timestamp-helper_${timeStampStr}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
+  render(false);
 });
 
 updateLayerUI();

@@ -204,13 +204,7 @@ async function processImageFile(file) {
   reader.onload = (evt) => {
     img = new Image();
     img.onload = () => {
-      const scaleW = canvasWidth / img.width;
-      const scaleH = canvasHeight / img.height;
-      photoScale = Math.max(scaleW, scaleH);
-      photoScaleInput.value = photoScale;
-      photoX = (canvasWidth - img.width * photoScale) / 2;
-      photoY = (canvasHeight - img.height * photoScale) / 2;
-      render();
+      btnDownload.disabled = false;
       if (selectAspect.value === 'original') {
         setCanvasSize(img.width, img.height);
       }
@@ -507,7 +501,10 @@ canvas.addEventListener('touchstart', onPointerDown, { passive: true });
 window.addEventListener('touchmove', onPointerMove, { passive: true });
 window.addEventListener('touchend', onPointerUp);
 
+btnDownload.disabled = !img;
+
 btnDownload.addEventListener('click', () => {
+  if (!img) return;
   render(true);
   const now = new Date();
   const pad = n => String(n).padStart(2, '0');

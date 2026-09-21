@@ -30,6 +30,7 @@ let startX, startY;
 
 const inputImage = document.getElementById('inputImage');
 const selectAspect = document.getElementById('selectAspect');
+const btnToggleOrientation = document.getElementById('btnToggleOrientation');
 const customDims = document.getElementById('customDims');
 const canvasWInput = document.getElementById('canvasW');
 const canvasHInput = document.getElementById('canvasH');
@@ -130,21 +131,41 @@ function resetPhotoTransform() {
 
 selectAspect.addEventListener('change', () => {
   const val = selectAspect.value;
-  if (val === '1:1') { customDims.style.display = 'none'; setCanvasSize(1080, 1080); }
   if (val === 'original') {
     customDims.style.display = 'none';
     if (img) {
       setCanvasSize(img.width, img.height);
       resetPhotoTransform();
     }
-  } else if (val === '1:1') { customDims.style.display = 'none'; setCanvasSize(1080, 1080); }
-  else if (val === '4:5') { customDims.style.display = 'none'; setCanvasSize(1080, 1350); }
-  else if (val === '16:9') { customDims.style.display = 'none'; setCanvasSize(1920, 1080); }
-  else {
+  } else if (val === '1:1') {
+    customDims.style.display = 'none';
+    setCanvasSize(1080, 1080);
+    resetPhotoTransform();
+  } else if (val === '4:5') {
+    customDims.style.display = 'none';
+    setCanvasSize(1080, 1350);
+    resetPhotoTransform();
+  } else if (val === '16:9') {
+    customDims.style.display = 'none';
+    setCanvasSize(1920, 1080);
+    resetPhotoTransform();
+  } else {
     customDims.style.display = 'flex';
     setCanvasSize(parseInt(canvasWInput.value) || 1080, parseInt(canvasHInput.value) || 1080);
+    resetPhotoTransform();
   }
 });
+
+if (btnToggleOrientation) {
+  btnToggleOrientation.addEventListener('click', () => {
+    const newW = canvasHeight;
+    const newH = canvasWidth;
+    canvasWInput.value = newW;
+    canvasHInput.value = newH;
+    setCanvasSize(newW, newH);
+    resetPhotoTransform();
+  });
+}
 
 [canvasWInput, canvasHInput].forEach(inp => {
   inp.addEventListener('input', () => {

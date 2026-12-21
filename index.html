@@ -4,98 +4,158 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#242424">
+  <meta name="theme-color" content="#242424">
   <title>Timestamp Helper</title>
-  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/full.umd.js"></script>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="logo.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/full.umd.js" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-  <header>
-    <h1>Timestamp Helper</h1>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="Logo Timestamp Helper" class="brand-logo" width="24" height="24">
+      <h1>Timestamp Helper</h1>
+      <span id="offlineBadge" class="offline-badge" hidden>Offline</span>
+    </div>
     <div class="header-actions">
-      <button id="btnThemeToggle" class="btn-secondary" style="width: auto; padding: 8px 12px; margin-right: 8px;">🌙 Dark</button>
-      <button id="btnDownload" style="width: auto; padding: 8px 16px;" disabled>Unduh Foto</button>
+      <span id="canvasSizeBadge" class="size-badge" aria-live="polite">1080 × 1080</span>
+      <button id="btnThemeToggle" type="button" class="btn-secondary btn-compact" aria-label="Ganti tema tampilan">Tema Terang</button>
+      <button id="btnDownload" type="button" class="btn-primary btn-compact" disabled>Unduh PNG</button>
     </div>
   </header>
-  <div class="container">
-    <div class="sidebar">
-      <div class="panel">
-        <h2>1. Upload Foto</h2>
-        <input type="file" id="inputImage" accept="image/*">
-      </div>
 
-      <div class="panel">
-        <h2>2. Ukuran Frame Canvas</h2>
-        <label>Rasio Frame
-          <select id="selectAspect">
-            <option value="original">Original (Foto)</option>
-            <option value="1:1" selected>1 : 1 (Square)</option>
-            <option value="4:5">4 : 5 (Instagram Post)</option>
-            <option value="16:9">16 : 9 (Landscape)</option>
-            <option value="custom">Custom</option>
-          </select>
-        </label>
-        <button id="btnToggleOrientation" type="button" class="btn-secondary">🔄 Putar Orientasi (Landscape / Portrait)</button>
-        <div class="row" id="customDims" style="display:none;">
-          <label>Lebar (px) <input type="number" id="canvasW" value="1080"></label>
-          <label>Tinggi (px) <input type="number" id="canvasH" value="1080"></label>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h2>3. Kontrol Foto</h2>
-        <label>Zoom Foto (Scroll di Canvas)
-          <input type="range" id="photoScale" min="0.1" max="5" step="0.01" value="1">
-        </label>
-        <button id="btnResetPhoto">Reset Posisi & Zoom</button>
-      </div>
-
-      <div class="panel">
-        <h2>4. Teks & Layer (Max 10)</h2>
-        <label>Pilih Layer Teks
-          <select id="selectLayer"></select>
-        </label>
-        <div class="row">
-          <button id="btnAddLayer" class="btn-secondary">+ Teks Baru</button>
-          <button id="btnDeleteLayer" class="btn-danger">- Hapus Layer</button>
-        </div>
-        <label>Status Teks
-          <select id="selectTextMode">
-            <option value="show">Tampilkan Teks</option>
-            <option value="hide">Hapus / Sembunyikan Teks</option>
-          </select>
-        </label>
-        <label>Isi Teks (Multi-line Enter Supported)
-          <textarea id="textValue" rows="3" placeholder="Upload foto untuk EXIF / Ketik teks..."></textarea>
-        </label>
-        <div class="row">
-          <label>Ukuran Font <input type="number" id="textSize" value="36" min="10" max="200"></label>
-          <label>Warna Teks <input type="color" id="textColor" value="#ffffff"></label>
-        </div>
-        <div class="row">
-          <label>Background Teks <input type="color" id="textBgColor" value="#000000"></label>
-          <label>Transparansi BG <input type="range" id="textBgAlpha" min="0" max="1" step="0.05" value="0.5"></label>
-        </div>
-      </div>
-
-      <div class="panel guide-panel">
-        <h2>💡 Panduan Penggunaan</h2>
-        <ul class="guide-list">
-          <li><strong>Drag & Drop:</strong> Klik & geser foto atau teks langsung di atas kanvas.</li>
-          <li><strong>Zoom Foto:</strong> Scroll wheel mouse pada kanvas atau via slider zoom.</li>
-          <li><strong>EXIF Auto:</strong> Waktu foto otomatis terbaca dari metadata file.</li>
-          <li><strong>Multi-Text:</strong> Bebas tambah hingga 10 layer teks (support Enter / multi-line).</li>
-        </ul>
-      </div>
-
-      <footer class="footnote">Made with ❤️ by Tio Multazem</footer>
+  <div id="pwaHeadbar" class="pwa-headbar" role="region" aria-label="Status mode offline" hidden>
+    <div class="pwa-headbar-text">
+      <strong id="pwaHeadbarTitle">Mode Offline Otomatis Siap</strong>
+      <span id="pwaHeadbarDesc">Tetap dapat dimuat ulang saat sinyal hilang, lebih cepat, dan tersimpan di peramban.</span>
     </div>
-
-    <div class="preview-area">
-      <div class="canvas-hint">💡 Drag & drop / Paste foto di mana saja • Klik & geser foto/teks • Scroll mouse untuk zoom</div>
-      <canvas id="mainCanvas"></canvas>
+    <div class="pwa-headbar-actions">
+      <button id="btnPwaAction" type="button" class="btn-primary btn-compact">Simpan Permanen</button>
+      <button id="btnPwaDismiss" type="button" class="btn-ghost" aria-label="Tutup pemberitahuan">Tutup</button>
     </div>
   </div>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Foto</h2>
+          <span id="fileNameLabel" class="muted-meta">Belum dipilih</span>
+        </div>
+        <input type="file" id="inputImage" accept="image/*" hidden>
+        <div class="row">
+          <button id="btnSelectImage" type="button" class="btn-secondary">Pilih Foto</button>
+          <button id="btnResetPhoto" type="button" class="btn-secondary" disabled>Reset Posisi</button>
+        </div>
+        <div class="control-field">
+          <div class="field-label">
+            <span>Zoom</span>
+            <span id="zoomValue" class="mono-val">100%</span>
+          </div>
+          <input type="range" id="photoScale" min="0.1" max="5" step="0.01" value="1" disabled>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Kanvas</h2>
+          <button id="btnToggleOrientation" type="button" class="btn-ghost" title="Putar orientasi kanvas">Putar Rasio</button>
+        </div>
+        <div id="aspectGroup" class="segmented" role="group" aria-label="Rasio Kanvas">
+          <button type="button" class="seg-btn" data-aspect="original">Asli</button>
+          <button type="button" class="seg-btn active" data-aspect="1:1">1:1</button>
+          <button type="button" class="seg-btn" data-aspect="4:5">4:5</button>
+          <button type="button" class="seg-btn" data-aspect="16:9">16:9</button>
+          <button type="button" class="seg-btn" data-aspect="custom">Kustom</button>
+        </div>
+        <div class="row" id="customDims" style="display:none;">
+          <label>Lebar (px)
+            <input type="number" id="canvasW" value="1080" min="100" max="8000">
+          </label>
+          <label>Tinggi (px)
+            <input type="number" id="canvasH" value="1080" min="100" max="8000">
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Teks &amp; Layer <span id="layerCountLabel" class="mono-val">1/10</span></h2>
+          <div class="inline-actions">
+            <button id="btnAddLayer" type="button" class="btn-ghost">+ Layer</button>
+            <button id="btnDeleteLayer" type="button" class="btn-ghost btn-ghost-danger">Hapus</button>
+          </div>
+        </div>
+
+        <div id="layerList" class="layer-list" role="tablist" aria-label="Daftar layer teks"></div>
+
+        <label class="toggle-row">
+          <span>Tampilkan layer aktif</span>
+          <input type="checkbox" id="chkLayerVisible" checked>
+        </label>
+
+        <div class="control-field">
+          <div class="field-label">
+            <span>Isi Teks (Multi-baris)</span>
+            <div class="pos-presets" role="group" aria-label="Posisi cepat teks">
+              <button type="button" class="pos-btn" data-pos="tl" title="Pojok kiri atas">↖</button>
+              <button type="button" class="pos-btn" data-pos="tr" title="Pojok kanan atas">↗</button>
+              <button type="button" class="pos-btn" data-pos="bl" title="Pojok kiri bawah">↙</button>
+              <button type="button" class="pos-btn" data-pos="br" title="Pojok kanan bawah">↘</button>
+            </div>
+          </div>
+          <textarea id="textValue" rows="2" placeholder="Tanggal EXIF terisi otomatis atau ketik teks..."></textarea>
+        </div>
+
+        <div class="row">
+          <label>Ukuran (px)
+            <input type="number" id="textSize" value="36" min="10" max="400">
+          </label>
+          <label>Warna Teks
+            <input type="color" id="textColor" value="#ffffff">
+          </label>
+        </div>
+
+        <div class="row">
+          <label>Warna Latar
+            <input type="color" id="textBgColor" value="#000000">
+          </label>
+          <div class="control-field">
+            <div class="field-label">
+              <span>Opasitas Latar</span>
+              <span id="bgAlphaValue" class="mono-val">50%</span>
+            </div>
+            <input type="range" id="textBgAlpha" min="0" max="1" step="0.05" value="0.5">
+          </div>
+        </div>
+      </section>
+
+      <footer class="footnote">Timestamp Helper · Oleh Tio Multazem</footer>
+    </aside>
+
+    <section id="previewArea" class="preview-area">
+      <div class="canvas-stage">
+        <canvas id="mainCanvas"></canvas>
+
+        <div id="emptyState" class="empty-state" role="button" tabindex="0" aria-label="Pilih atau seret foto untuk memulai">
+          <div class="empty-title">Pilih atau Seret Foto</div>
+          <div class="empty-sub">Klik di sini, seret berkas dari folder, atau tempel gambar (Ctrl+V). Waktu EXIF dibaca otomatis.</div>
+          <span class="empty-cta">Pilih dari Perangkat</span>
+        </div>
+      </div>
+
+      <div id="dropOverlay" class="drop-overlay" aria-hidden="true">
+        <span>Lepaskan gambar untuk dimuat</span>
+      </div>
+
+      <div class="stage-bar">Seret foto atau teks di kanvas · Scroll mouse untuk zoom</div>
+    </section>
+  </main>
 
   <script src="app.js"></script>
 </body>

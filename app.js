@@ -540,10 +540,10 @@ function render(isExport = false) {
     if (!isExport && idx === activeLayerIndex) {
       const strokeW = Math.max(2, Math.round(Math.min(canvasWidth, canvasHeight) * 0.002));
       ctx.lineWidth = strokeW;
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
       ctx.setLineDash([]);
       ctx.strokeRect(boxX - 2, boxY - 2, boxW + 4, boxH + 4);
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = '#f59e0b';
       ctx.setLineDash([8, 6]);
       ctx.strokeRect(boxX - 2, boxY - 2, boxW + 4, boxH + 4);
     }

@@ -10,11 +10,18 @@
   --text: #f3f3f3;
   --text-muted: #b0b0b0;
   --text-subtle: #888888;
-  --accent: #f3f3f3;
-  --accent-text: #242424;
-  --accent-hover: #dcdcdc;
-  --danger: #ef4444;
-  --danger-bg: rgba(239, 68, 68, 0.12);
+  --accent: #f59e0b;
+  --accent-text: #1c1917;
+  --accent-hover: #fbbf24;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+  --accent-border: rgba(245, 158, 11, 0.45);
+  --info: #38bdf8;
+  --info-soft: rgba(56, 189, 248, 0.12);
+  --info-border: rgba(56, 189, 248, 0.32);
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, 0.12);
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.14);
   --canvas-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
@@ -30,9 +37,16 @@ body.light-theme {
   --text: #18181b;
   --text-muted: #52525b;
   --text-subtle: #71717a;
-  --accent: #18181b;
+  --accent: #d97706;
   --accent-text: #ffffff;
-  --accent-hover: #27272a;
+  --accent-hover: #b45309;
+  --accent-soft: rgba(217, 119, 6, 0.1);
+  --accent-border: rgba(217, 119, 6, 0.4);
+  --info: #0284c7;
+  --info-soft: rgba(2, 132, 199, 0.1);
+  --info-border: rgba(2, 132, 199, 0.3);
+  --ok: #059669;
+  --ok-soft: rgba(5, 150, 105, 0.1);
   --danger: #dc2626;
   --danger-bg: rgba(220, 38, 38, 0.08);
   --canvas-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
@@ -95,18 +109,19 @@ body {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.68rem;
   font-weight: 600;
-  padding: 2px 6px;
+  padding: 2px 7px;
   border-radius: 3px;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-panel);
-  color: var(--text-muted);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
   flex-shrink: 0;
 }
 
 .pwa-headbar {
   flex-shrink: 0;
-  background: var(--bg-panel);
+  background: var(--ok-soft);
   border-bottom: 1px solid var(--border);
+  border-left: 3px solid var(--ok);
   padding: 8px 16px;
   display: flex;
   align-items: center;
@@ -130,7 +145,7 @@ body {
 }
 
 .pwa-headbar-text strong {
-  color: var(--text);
+  color: var(--ok);
   font-weight: 600;
 }
 
@@ -151,9 +166,10 @@ body {
 .size-badge {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.75rem;
-  color: var(--text-muted);
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
+  font-weight: 600;
+  color: var(--info);
+  background: var(--info-soft);
+  border: 1px solid var(--info-border);
   padding: 4px 8px;
   border-radius: 4px;
 }
@@ -217,7 +233,8 @@ body {
 .mono-val {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.72rem;
-  color: var(--text-muted);
+  font-weight: 600;
+  color: var(--info);
 }
 
 .inline-actions {
@@ -284,7 +301,7 @@ textarea {
 
 input[type="number"]:focus,
 textarea:focus {
-  border-color: var(--text-muted);
+  border-color: var(--accent);
 }
 
 input[type="range"] {
@@ -339,7 +356,7 @@ button:disabled {
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: var(--text-muted);
+  border-color: var(--accent-border);
 }
 
 .btn-compact {
@@ -389,7 +406,7 @@ button:disabled {
 
 .seg-btn {
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   color: var(--text-muted);
   padding: 6px 4px;
   font-size: 0.74rem;
@@ -401,9 +418,10 @@ button:disabled {
 }
 
 .seg-btn.active {
-  background: var(--bg-input);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  font-weight: 600;
 }
 
 .layer-list {
@@ -426,8 +444,9 @@ button:disabled {
 }
 
 .layer-chip.active {
-  border-color: var(--text);
-  color: var(--text);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -455,8 +474,9 @@ button:disabled {
 }
 
 .pos-btn:hover {
-  color: var(--text);
-  border-color: var(--text-muted);
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
 }
 
 .preview-area {
@@ -524,7 +544,7 @@ body.light-theme .empty-state {
 }
 
 .empty-state:hover {
-  border-color: var(--text-muted);
+  border-color: var(--accent);
 }
 
 .empty-title {
@@ -558,11 +578,11 @@ body.light-theme .empty-state {
   align-items: center;
   justify-content: center;
   background: rgba(36, 36, 36, 0.86);
-  border: 2px dashed var(--text);
+  border: 2px dashed var(--accent);
   pointer-events: none;
   font-size: 1rem;
   font-weight: 600;
-  color: var(--text);
+  color: var(--accent);
 }
 
 body.light-theme .drop-overlay {

@@ -1023,7 +1023,7 @@ async function updatePwaHeadbar() {
   pwaHeadbarTitle.textContent = 'Aplikasi siap diunduh,';
   pwaHeadbarDesc.textContent = 'agar anda bisa mengaksesnya tanpa internet.';
   btnPwaAction.hidden = false;
-  btnPwaAction.textContent = 'Simpan Permanen';
+  btnPwaAction.textContent = 'Unduh';
   pwaHeadbar.hidden = false;
 }
 

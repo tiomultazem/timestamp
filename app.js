@@ -18,6 +18,8 @@ let textLayers = [
     x: 40,
     y: 980,
     size: 36,
+    fontFamily: 'mono',
+    fontWeight: 'normal',
     color: '#ffffff',
     bgColor: '#000000',
     bgAlpha: 0.5,
@@ -29,9 +31,17 @@ let activeLayerIndex = 0;
 let isDragging = false;
 let activePointerId = null;
 let dragTarget = null;
+let resizeState = null;
 let startX = 0;
 let startY = 0;
 let dragDepth = 0;
+
+const FONT_STACKS = {
+  mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+  sans: 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
+  serif: 'Georgia, "Times New Roman", "Noto Serif", serif',
+  courier: '"Courier New", Courier, monospace'
+};
 
 const inputImage = document.getElementById('inputImage');
 const btnSelectImage = document.getElementById('btnSelectImage');
@@ -55,12 +65,17 @@ const btnAddLayer = document.getElementById('btnAddLayer');
 const btnDeleteLayer = document.getElementById('btnDeleteLayer');
 const chkLayerVisible = document.getElementById('chkLayerVisible');
 const textValueInput = document.getElementById('textValue');
+const textFontSelect = document.getElementById('textFont');
+const textWeightSelect = document.getElementById('textWeight');
 const textSizeInput = document.getElementById('textSize');
 const textColorInput = document.getElementById('textColor');
 const textBgColorInput = document.getElementById('textBgColor');
 const textBgAlphaInput = document.getElementById('textBgAlpha');
 const bgAlphaValue = document.getElementById('bgAlphaValue');
 const posButtons = document.querySelectorAll('.pos-btn');
+const exifModal = document.getElementById('exifModal');
+const btnCloseExif = document.getElementById('btnCloseExif');
+const exifHelpLinks = document.querySelectorAll('[data-exif-help]');
 
 const btnDownload = document.getElementById('btnDownload');
 const btnThemeToggle = document.getElementById('btnThemeToggle');
@@ -73,20 +88,65 @@ const btnPwaDismiss = document.getElementById('btnPwaDismiss');
 
 let deferredInstallPrompt = null;
 const PWA_DISMISSED_KEY = 'pwa_headbar_dismissed';
+let currentCanvasRgb = [36, 36, 36];
+let canvasBgOverride = null;
+let themeAnimFrame = null;
 
 function syncThemeColorMeta(isLight) {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', isLight ? '#ffffff' : '#242424');
 }
 
+function updateThemeButtonLabel(isLight) {
+  if (!btnThemeToggle) return;
+  const label = isLight ? 'Ganti ke tema gelap' : 'Ganti ke tema terang';
+  btnThemeToggle.setAttribute('aria-label', label);
+  btnThemeToggle.setAttribute('title', label);
+}
+
+function animateCanvasTheme(toLight) {
+  const target = toLight ? [255, 255, 255] : [36, 36, 36];
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    currentCanvasRgb = target;
+    canvasBgOverride = null;
+    render();
+    return;
+  }
+  if (themeAnimFrame) cancelAnimationFrame(themeAnimFrame);
+
+  const from = [...currentCanvasRgb];
+  const duration = 350;
+  const start = performance.now();
+
+  function step(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const ease = 1 - Math.pow(1 - t, 3);
+    const r = Math.round(from[0] + (target[0] - from[0]) * ease);
+    const g = Math.round(from[1] + (target[1] - from[1]) * ease);
+    const b = Math.round(from[2] + (target[2] - from[2]) * ease);
+    currentCanvasRgb = [r, g, b];
+    canvasBgOverride = `rgb(${r}, ${g}, ${b})`;
+    render();
+    if (t < 1) {
+      themeAnimFrame = requestAnimationFrame(step);
+    } else {
+      currentCanvasRgb = target;
+      canvasBgOverride = null;
+      themeAnimFrame = null;
+      render();
+    }
+  }
+  themeAnimFrame = requestAnimationFrame(step);
+}
+
 function initTheme() {
   const savedTheme = localStorage.getItem('theme');
   const isLight = savedTheme === 'light';
   document.body.classList.toggle('light-theme', isLight);
+  currentCanvasRgb = isLight ? [255, 255, 255] : [36, 36, 36];
   syncThemeColorMeta(isLight);
-  if (btnThemeToggle) {
-    btnThemeToggle.textContent = isLight ? 'Tema Gelap' : 'Tema Terang';
-  }
+  updateThemeButtonLabel(isLight);
+  requestAnimationFrame(() => document.body.classList.add('theme-animated'));
 }
 
 if (btnThemeToggle) {
@@ -94,9 +154,9 @@ if (btnThemeToggle) {
     const isLight = !document.body.classList.contains('light-theme');
     document.body.classList.toggle('light-theme', isLight);
     syncThemeColorMeta(isLight);
-    btnThemeToggle.textContent = isLight ? 'Tema Gelap' : 'Tema Terang';
+    updateThemeButtonLabel(isLight);
     localStorage.setItem('theme', isLight ? 'light' : 'dark');
-    render();
+    animateCanvasTheme(isLight);
   });
 }
 initTheme();
@@ -106,26 +166,97 @@ function formatDate(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
+function getLayerFont(layer) {
+  const weight = layer.fontWeight === 'bold' ? 'bold ' : '';
+  const stack = FONT_STACKS[layer.fontFamily] || FONT_STACKS.mono;
+  return `${weight}${layer.size}px ${stack}`;
+}
+
 function measureLayer(layer) {
   const lines = (layer.text || '').split('\n');
   const fontSize = layer.size;
   const lineHeight = fontSize * 1.25;
   ctx.save();
-  ctx.font = `${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+  ctx.font = getLayerFont(layer);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  const sample = ctx.measureText('Mg');
+  const fallbackAscent = sample.actualBoundingBoxAscent ?? fontSize * 0.72;
+  const fallbackDescent = sample.actualBoundingBoxDescent ?? fontSize * 0.18;
+
   let maxLineWidth = 0;
-  lines.forEach(line => {
-    const w = ctx.measureText(line).width;
-    if (w > maxLineWidth) maxLineWidth = w;
+  const lineMetrics = lines.map(line => {
+    const metrics = ctx.measureText(line);
+    const hasContent = line.trim().length > 0;
+    const ascent = hasContent && metrics.actualBoundingBoxAscent !== undefined
+      ? metrics.actualBoundingBoxAscent
+      : fallbackAscent;
+    const descent = hasContent && metrics.actualBoundingBoxDescent !== undefined
+      ? metrics.actualBoundingBoxDescent
+      : fallbackDescent;
+    const hasHorizontalBounds = hasContent &&
+      metrics.actualBoundingBoxLeft !== undefined &&
+      metrics.actualBoundingBoxRight !== undefined;
+    const left = hasHorizontalBounds ? metrics.actualBoundingBoxLeft : metrics.width / 2;
+    const right = hasHorizontalBounds ? metrics.actualBoundingBoxRight : metrics.width / 2;
+    const inkWidth = hasHorizontalBounds ? left + right : metrics.width;
+    if (inkWidth > maxLineWidth) maxLineWidth = inkWidth;
+    return {
+      text: line,
+      ascent,
+      descent,
+      xOffset: hasHorizontalBounds ? (left - right) / 2 : 0
+    };
   });
   ctx.restore();
+
+  if (maxLineWidth === 0) {
+    maxLineWidth = fontSize * 0.4;
+  }
+
+  const firstAscent = lineMetrics[0].ascent;
+  const lastDescent = lineMetrics[lineMetrics.length - 1].descent;
+  const totalHeight = Math.max(
+    fontSize * 0.75,
+    firstAscent + (lines.length - 1) * lineHeight + lastDescent
+  );
+
   return {
     lines,
+    lineMetrics,
+    firstAscent,
     fontSize,
     lineHeight,
     maxLineWidth,
-    totalHeight: lines.length * lineHeight,
+    totalHeight,
     padding: fontSize * 0.3
   };
+}
+
+function getLayerBox(layer) {
+  const m = measureLayer(layer);
+  return {
+    x: layer.x - m.padding,
+    y: layer.y - m.padding,
+    w: m.maxLineWidth + m.padding * 2,
+    h: m.totalHeight + m.padding * 2,
+    m
+  };
+}
+
+function getLayerHandles(box) {
+  return {
+    tl: { x: box.x, y: box.y },
+    tr: { x: box.x + box.w, y: box.y },
+    bl: { x: box.x, y: box.y + box.h },
+    br: { x: box.x + box.w, y: box.y + box.h }
+  };
+}
+
+function getDisplayScale() {
+  const rect = canvas.getBoundingClientRect();
+  return canvasWidth / Math.max(1, rect.width);
 }
 
 function positionLayerInCorner(layer, corner) {
@@ -175,6 +306,8 @@ function updateLayerUI() {
   if (current) {
     chkLayerVisible.checked = current.visible;
     textValueInput.value = current.text;
+    if (textFontSelect) textFontSelect.value = current.fontFamily || 'mono';
+    if (textWeightSelect) textWeightSelect.value = current.fontWeight || 'normal';
     textSizeInput.value = current.size;
     textColorInput.value = current.color;
     textBgColorInput.value = current.bgColor;
@@ -356,6 +489,26 @@ btnEmptyUpload.addEventListener('keydown', (e) => {
   }
 });
 
+exifHelpLinks.forEach(link => {
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (exifModal && typeof exifModal.showModal === 'function') {
+      exifModal.showModal();
+    }
+  });
+});
+
+if (btnCloseExif && exifModal) {
+  btnCloseExif.addEventListener('click', () => exifModal.close());
+}
+
+if (exifModal) {
+  exifModal.addEventListener('click', (e) => {
+    if (e.target === exifModal) exifModal.close();
+  });
+}
+
 inputImage.addEventListener('change', (e) => {
   const file = e.target.files[0];
   if (file) processImageFile(file);
@@ -423,13 +576,16 @@ btnResetPhoto.addEventListener('click', resetPhotoTransform);
 
 btnAddLayer.addEventListener('click', () => {
   if (textLayers.length >= 10) return;
-  const baseSize = textLayers[activeLayerIndex]?.size || 36;
+  const active = textLayers[activeLayerIndex];
+  const baseSize = active?.size || 36;
   const newLayer = {
     id: Date.now(),
     text: `Teks ${textLayers.length + 1}`,
     x: 40,
     y: 40,
     size: baseSize,
+    fontFamily: active?.fontFamily || 'mono',
+    fontWeight: active?.fontWeight || 'normal',
     color: '#ffffff',
     bgColor: '#000000',
     bgAlpha: 0.5,
@@ -461,6 +617,20 @@ textValueInput.addEventListener('input', () => {
   updateLayerUI();
   render();
 });
+
+if (textFontSelect) {
+  textFontSelect.addEventListener('change', () => {
+    textLayers[activeLayerIndex].fontFamily = textFontSelect.value;
+    render();
+  });
+}
+
+if (textWeightSelect) {
+  textWeightSelect.addEventListener('change', () => {
+    textLayers[activeLayerIndex].fontWeight = textWeightSelect.value;
+    render();
+  });
+}
 
 textSizeInput.addEventListener('input', () => {
   hasUserEditedTextSize = true;
@@ -499,7 +669,9 @@ function render(isExport = false) {
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
   const isLightTheme = document.body.classList.contains('light-theme');
-  const canvasBgColor = isLightTheme ? '#ffffff' : '#242424';
+  const canvasBgColor = !isExport && canvasBgOverride
+    ? canvasBgOverride
+    : (isLightTheme ? '#ffffff' : '#242424');
 
   ctx.save();
   ctx.fillStyle = canvasBgColor;
@@ -513,16 +685,11 @@ function render(isExport = false) {
   textLayers.forEach((layer, idx) => {
     if (!layer.visible || !layer.text) return;
 
-    const m = measureLayer(layer);
+    const { x: boxX, y: boxY, w: boxW, h: boxH, m } = getLayerBox(layer);
     ctx.save();
-    ctx.font = `${m.fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-
-    const boxX = layer.x - m.padding;
-    const boxY = layer.y - m.padding;
-    const boxW = m.maxLineWidth + m.padding * 2;
-    const boxH = m.totalHeight + m.padding * 2;
+    ctx.font = getLayerFont(layer);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
 
     if (layer.bgAlpha > 0) {
       ctx.save();
@@ -533,19 +700,34 @@ function render(isExport = false) {
     }
 
     ctx.fillStyle = layer.color;
-    m.lines.forEach((line, lineIdx) => {
-      ctx.fillText(line, layer.x, layer.y + lineIdx * m.lineHeight);
+    const centerX = boxX + boxW / 2;
+    const baseLine0 = boxY + m.padding + m.firstAscent;
+    m.lineMetrics.forEach((lm, lineIdx) => {
+      ctx.fillText(lm.text, centerX + lm.xOffset, baseLine0 + lineIdx * m.lineHeight);
     });
 
     if (!isExport && idx === activeLayerIndex) {
-      const strokeW = Math.max(2, Math.round(Math.min(canvasWidth, canvasHeight) * 0.002));
+      const displayScale = getDisplayScale();
+      const strokeW = Math.max(1.5 * displayScale, 2);
       ctx.lineWidth = strokeW;
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
       ctx.setLineDash([]);
-      ctx.strokeRect(boxX - 2, boxY - 2, boxW + 4, boxH + 4);
-      ctx.strokeStyle = '#f59e0b';
-      ctx.setLineDash([8, 6]);
-      ctx.strokeRect(boxX - 2, boxY - 2, boxW + 4, boxH + 4);
+      ctx.strokeRect(boxX - strokeW, boxY - strokeW, boxW + strokeW * 2, boxH + strokeW * 2);
+      ctx.strokeStyle = '#34d399';
+      ctx.setLineDash([6 * displayScale, 4 * displayScale]);
+      ctx.strokeRect(boxX - strokeW, boxY - strokeW, boxW + strokeW * 2, boxH + strokeW * 2);
+
+      const handleSize = 8 * displayScale;
+      const half = handleSize / 2;
+      ctx.setLineDash([]);
+      const handles = getLayerHandles({ x: boxX, y: boxY, w: boxW, h: boxH });
+      Object.values(handles).forEach(h => {
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(h.x - half, h.y - half, handleSize, handleSize);
+        ctx.lineWidth = Math.max(1.25 * displayScale, 1.5);
+        ctx.strokeStyle = '#042419';
+        ctx.strokeRect(h.x - half, h.y - half, handleSize, handleSize);
+      });
     }
     ctx.restore();
   });
@@ -559,6 +741,32 @@ function getCanvasCoordinates(e) {
     x: (e.clientX - rect.left) * scaleX,
     y: (e.clientY - rect.top) * scaleY
   };
+}
+
+function findHitHandle(pos, pointerType = 'mouse') {
+  const layer = textLayers[activeLayerIndex];
+  if (!layer || !layer.visible || !layer.text) return null;
+
+  const displayScale = getDisplayScale();
+  const box = getLayerBox(layer);
+  const hitRadius = (pointerType === 'touch' ? 16 : 10) * displayScale;
+
+  if (pointerType === 'touch' && box.w < 40 * displayScale) {
+    const centerX = box.x + box.w / 2;
+    const centerY = box.y + box.h / 2;
+    if (Math.abs(pos.x - centerX) < box.w * 0.25 && Math.abs(pos.y - centerY) < box.h * 0.25) {
+      return null;
+    }
+  }
+
+  const handles = getLayerHandles(box);
+  for (const key of ['br', 'bl', 'tr', 'tl']) {
+    const h = handles[key];
+    if (Math.abs(pos.x - h.x) <= hitRadius && Math.abs(pos.y - h.y) <= hitRadius) {
+      return key;
+    }
+  }
+  return null;
 }
 
 function findHitLayer(pos) {
@@ -579,11 +787,46 @@ function findHitLayer(pos) {
   return -1;
 }
 
+function getResizeCursor(handle) {
+  return handle === 'tl' || handle === 'br' ? 'nwse-resize' : 'nesw-resize';
+}
+
 canvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 && e.pointerType === 'mouse') return;
   const pos = getCanvasCoordinates(e);
   startX = pos.x;
   startY = pos.y;
+
+  const hitHandle = findHitHandle(pos, e.pointerType);
+  if (hitHandle) {
+    const layer = textLayers[activeLayerIndex];
+    const box = getLayerBox(layer);
+    const anchors = {
+      tl: { x: box.x + box.w, y: box.y + box.h },
+      tr: { x: box.x, y: box.y + box.h },
+      bl: { x: box.x + box.w, y: box.y },
+      br: { x: box.x, y: box.y }
+    };
+    const anchor = anchors[hitHandle];
+    const v0x = pos.x - anchor.x;
+    const v0y = pos.y - anchor.y;
+    resizeState = {
+      layerIndex: activeLayerIndex,
+      handle: hitHandle,
+      anchorX: anchor.x,
+      anchorY: anchor.y,
+      origSize: layer.size,
+      v0x,
+      v0y,
+      v0LenSq: Math.max(1e-6, v0x * v0x + v0y * v0y)
+    };
+    dragTarget = 'resize';
+    isDragging = true;
+    activePointerId = e.pointerId;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = getResizeCursor(hitHandle);
+    return;
+  }
 
   const hitIdx = findHitLayer(pos);
   if (hitIdx !== -1) {
@@ -610,11 +853,47 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   const pos = getCanvasCoordinates(e);
   if (!isDragging) {
+    const hitHandle = findHitHandle(pos, e.pointerType);
+    if (hitHandle) {
+      canvas.style.cursor = getResizeCursor(hitHandle);
+      return;
+    }
     const hitIdx = findHitLayer(pos);
     canvas.style.cursor = hitIdx !== -1 ? 'move' : (img ? 'grab' : 'default');
     return;
   }
   if (e.pointerId !== activePointerId) return;
+
+  if (dragTarget === 'resize' && resizeState) {
+    const layer = textLayers[resizeState.layerIndex];
+    const v1x = pos.x - resizeState.anchorX;
+    const v1y = pos.y - resizeState.anchorY;
+    const proj = (v1x * resizeState.v0x + v1y * resizeState.v0y) / resizeState.v0LenSq;
+    const scale = Math.max(0.05, proj);
+    const newSize = Math.round(Math.min(400, Math.max(10, resizeState.origSize * scale)));
+
+    if (newSize !== layer.size) {
+      layer.size = newSize;
+      hasUserEditedTextSize = true;
+      textSizeInput.value = String(newSize);
+      const m = measureLayer(layer);
+      const newBoxW = m.maxLineWidth + m.padding * 2;
+      const newBoxH = m.totalHeight + m.padding * 2;
+
+      let newBoxX = resizeState.anchorX;
+      let newBoxY = resizeState.anchorY;
+      if (resizeState.handle === 'tl' || resizeState.handle === 'bl') {
+        newBoxX = resizeState.anchorX - newBoxW;
+      }
+      if (resizeState.handle === 'tl' || resizeState.handle === 'tr') {
+        newBoxY = resizeState.anchorY - newBoxH;
+      }
+      layer.x = newBoxX + m.padding;
+      layer.y = newBoxY + m.padding;
+    }
+    render();
+    return;
+  }
 
   const dx = pos.x - startX;
   const dy = pos.y - startY;
@@ -635,8 +914,10 @@ function endPointerDrag(e) {
   if (e.pointerId !== activePointerId) return;
   isDragging = false;
   dragTarget = null;
+  resizeState = null;
   activePointerId = null;
   canvas.classList.remove('dragging');
+  canvas.style.cursor = '';
   if (canvas.hasPointerCapture(e.pointerId)) {
     canvas.releasePointerCapture(e.pointerId);
   }
@@ -739,8 +1020,8 @@ async function updatePwaHeadbar() {
     return;
   }
 
-  pwaHeadbarTitle.textContent = 'Mode Offline Siap di Cache';
-  pwaHeadbarDesc.textContent = 'Refresh tanpa sinyal tetap berjalan otomatis. Simpan permanen agar cache tidak terhapus sistem.';
+  pwaHeadbarTitle.textContent = 'Aplikasi siap diunduh,';
+  pwaHeadbarDesc.textContent = 'agar anda bisa mengaksesnya tanpa internet.';
   btnPwaAction.hidden = false;
   btnPwaAction.textContent = 'Simpan Permanen';
   pwaHeadbar.hidden = false;

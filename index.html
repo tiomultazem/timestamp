@@ -24,7 +24,15 @@
     </div>
     <div class="header-actions">
       <span id="canvasSizeBadge" class="size-badge" aria-live="polite">1080 × 1080</span>
-      <button id="btnThemeToggle" type="button" class="btn-secondary btn-compact" aria-label="Ganti tema tampilan">Tema Terang</button>
+      <button id="btnThemeToggle" type="button" class="btn-secondary btn-icon" aria-label="Ganti ke tema terang" title="Ganti ke tema terang">
+        <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
       <button id="btnDownload" type="button" class="btn-primary btn-compact" disabled>Unduh PNG</button>
     </div>
   </header>
@@ -101,7 +109,7 @@
 
         <div class="control-field">
           <div class="field-label">
-            <span>Isi Teks (Multi-baris)</span>
+            <span>Isi Teks <a href="#exif" class="inline-link" data-exif-help>EXIF</a></span>
             <div class="pos-presets" role="group" aria-label="Posisi cepat teks">
               <button type="button" class="pos-btn" data-pos="tl" title="Pojok kiri atas">↖</button>
               <button type="button" class="pos-btn" data-pos="tr" title="Pojok kanan atas">↗</button>
@@ -110,6 +118,23 @@
             </div>
           </div>
           <textarea id="textValue" rows="2" placeholder="Tanggal EXIF terisi otomatis atau ketik teks..."></textarea>
+        </div>
+
+        <div class="row">
+          <label>Jenis Font
+            <select id="textFont">
+              <option value="mono">Monospace (Default)</option>
+              <option value="sans">Sans-Serif (Sistem)</option>
+              <option value="serif">Serif (Klasik)</option>
+              <option value="courier">Courier (Retro)</option>
+            </select>
+          </label>
+          <label>Gaya Teks
+            <select id="textWeight">
+              <option value="normal">Normal</option>
+              <option value="bold">Tebal (Bold)</option>
+            </select>
+          </label>
         </div>
 
         <div class="row">
@@ -135,7 +160,7 @@
         </div>
       </section>
 
-      <footer class="footnote">Timestamp Helper · Oleh Tio Multazem</footer>
+      <footer class="footnote">2026 © made with ❤️, Tio Multazem</footer>
     </aside>
 
     <section id="previewArea" class="preview-area">
@@ -144,7 +169,7 @@
 
         <div id="emptyState" class="empty-state" role="button" tabindex="0" aria-label="Pilih atau seret foto untuk memulai">
           <div class="empty-title">Pilih atau Seret Foto</div>
-          <div class="empty-sub">Klik di sini, seret berkas dari folder, atau tempel gambar (Ctrl+V). Waktu EXIF dibaca otomatis.</div>
+          <div class="empty-sub">Klik di sini, seret berkas dari folder, atau tempel gambar (Ctrl+V). Otomatis membaca waktu EXIF.</div>
           <span class="empty-cta">Pilih dari Perangkat</span>
         </div>
       </div>
@@ -153,9 +178,21 @@
         <span>Lepaskan gambar untuk dimuat</span>
       </div>
 
-      <div class="stage-bar">Seret foto atau teks di kanvas · Scroll mouse untuk zoom</div>
+      <div class="stage-bar">Seret sudut teks untuk mengubah ukuran · Seret foto atau teks · Scroll untuk zoom</div>
     </section>
   </main>
+
+  <dialog id="exifModal" class="info-dialog" aria-labelledby="exifModalTitle">
+    <div class="info-dialog-head">
+      <h3 id="exifModalTitle">Apa itu EXIF?</h3>
+      <button id="btnCloseExif" type="button" class="btn-ghost" aria-label="Tutup keterangan EXIF">Tutup</button>
+    </div>
+    <div class="info-dialog-body">
+      <p><strong>EXIF</strong> (<em>Exchangeable Image File Format</em>) adalah metadata teknis yang ditanam otomatis oleh kamera atau ponsel di dalam berkas foto, termasuk tanggal dan waktu pemotretan.</p>
+      <p>Aplikasi ini membaca tag <code>DateTimeOriginal</code> atau <code>CreateDate</code> secara lokal di peramban tanpa mengunggah foto ke server mana pun.</p>
+      <p>Foto hasil <em>screenshot</em> atau kiriman aplikasi pesan dengan kompresi umumnya kehilangan metadata EXIF, sehingga aplikasi akan memakai waktu modifikasi berkas sebagai cadangan.</p>
+    </div>
+  </dialog>
 
   <script src="app.js"></script>
 </body>

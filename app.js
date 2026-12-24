@@ -20,6 +20,7 @@ let textLayers = [
     size: 36,
     fontFamily: 'mono',
     fontWeight: 'normal',
+    textAlign: 'left',
     color: '#ffffff',
     bgColor: '#000000',
     bgAlpha: 0.5,
@@ -67,6 +68,7 @@ const chkLayerVisible = document.getElementById('chkLayerVisible');
 const textValueInput = document.getElementById('textValue');
 const textFontSelect = document.getElementById('textFont');
 const textWeightSelect = document.getElementById('textWeight');
+const alignButtons = document.querySelectorAll('#textAlignGroup .align-btn');
 const textSizeInput = document.getElementById('textSize');
 const textColorInput = document.getElementById('textColor');
 const textBgColorInput = document.getElementById('textBgColor');
@@ -206,6 +208,8 @@ function measureLayer(layer) {
       text: line,
       ascent,
       descent,
+      left,
+      right,
       xOffset: hasHorizontalBounds ? (left - right) / 2 : 0
     };
   });
@@ -308,6 +312,12 @@ function updateLayerUI() {
     textValueInput.value = current.text;
     if (textFontSelect) textFontSelect.value = current.fontFamily || 'mono';
     if (textWeightSelect) textWeightSelect.value = current.fontWeight || 'normal';
+    const currentAlign = current.textAlign || 'left';
+    alignButtons.forEach(btn => {
+      const isActive = btn.dataset.align === currentAlign;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
     textSizeInput.value = current.size;
     textColorInput.value = current.color;
     textBgColorInput.value = current.bgColor;
@@ -586,6 +596,7 @@ btnAddLayer.addEventListener('click', () => {
     size: baseSize,
     fontFamily: active?.fontFamily || 'mono',
     fontWeight: active?.fontWeight || 'normal',
+    textAlign: active?.textAlign || 'left',
     color: '#ffffff',
     bgColor: '#000000',
     bgAlpha: 0.5,
@@ -631,6 +642,16 @@ if (textWeightSelect) {
     render();
   });
 }
+
+alignButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const layer = textLayers[activeLayerIndex];
+    if (!layer) return;
+    layer.textAlign = btn.dataset.align;
+    updateLayerUI();
+    render();
+  });
+});
 
 textSizeInput.addEventListener('input', () => {
   hasUserEditedTextSize = true;
@@ -700,10 +721,19 @@ function render(isExport = false) {
     }
 
     ctx.fillStyle = layer.color;
+    const align = layer.textAlign || 'left';
+    const contentLeftX = boxX + m.padding;
+    const contentRightX = boxX + boxW - m.padding;
     const centerX = boxX + boxW / 2;
     const baseLine0 = boxY + m.padding + m.firstAscent;
     m.lineMetrics.forEach((lm, lineIdx) => {
-      ctx.fillText(lm.text, centerX + lm.xOffset, baseLine0 + lineIdx * m.lineHeight);
+      let drawX = centerX + lm.xOffset;
+      if (align === 'left') {
+        drawX = contentLeftX + lm.left;
+      } else if (align === 'right') {
+        drawX = contentRightX - lm.right;
+      }
+      ctx.fillText(lm.text, drawX, baseLine0 + lineIdx * m.lineHeight);
     });
 
     if (!isExport && idx === activeLayerIndex) {

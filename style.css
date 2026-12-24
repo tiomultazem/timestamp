@@ -491,6 +491,17 @@ body.theme-animated canvas {
   font-weight: 600;
 }
 
+.segmented-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.align-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
 .layer-list {
   display: flex;
   flex-wrap: wrap;
